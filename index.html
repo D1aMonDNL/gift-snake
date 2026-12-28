@@ -9,7 +9,7 @@
   html, body { margin: 0; height: 100%; background: #0b1020; overflow: hidden }
   canvas { display: block; width: 100vw; height: 100vh; object-fit: contain }
 </style>
-<canvas id="c" width="1080" height="1920" aria-label="Snake game controlled by TikTok gifts"></canvas>
+<canvas id="c" width="1920" height="1080" aria-label="Snake game controlled by TikTok gifts"></canvas>
 <script>
 // ====== AANPASSEN ======
 // "gift" moet precies de Engelse naam zijn die TikTok gebruikt. "coins" is de prijs in het gift-menu.
@@ -33,7 +33,7 @@ const GIFTS = [
   { gift: 'Corgi',        icon: '🐶', coins: 299, good: false, effect: 'reset', amount: 1,
     image: 'https://p16-webcast.tiktokcdn.com/img/maliva/webcast-va/148eef0884fdb12058d1c6897d1e02b9~tplv-obj.webp' },
 ];
-const WIN_LENGTH = 324;        // zo lang moet de slang worden om te winnen (324 = het hele scherm vol)
+const WIN_LENGTH = 336;        // zo lang moet de slang worden om te winnen (336 = het hele scherm vol)
 const POINTS_PER_LENGTH = 20;  // zoveel punten kost 1 lengte erbij
 const POINTS_PER_APPLE = 1;    // zoveel punten is 1 appel waard
 const APPLES = 6;              // zoveel appels liggen er altijd; minder = langere ronde
@@ -42,7 +42,7 @@ const BOMB_SECONDS = 20;
 const TIKFINITY = 'ws://localhost:21213/';
 // ====== EINDE AANPASSEN ======
 
-const N = 18, L = N * N, CELL = 54, BX = 54, BY = 500, SIZE = N * CELL, MAX_APPLES = 60, MAX_BOMBS = 60, MANUAL_MS = 10000;
+const COLS = 24, ROWS = 14 /* even, or the loop does not close */, L = COLS * ROWS, CELL = 56, BX = 536, BY = 170, FW = COLS * CELL, FH = ROWS * CELL, CX = BX + FW / 2, MAX_APPLES = 60, MAX_BOMBS = 60, MANUAL_MS = 10000;
 const GREEN = '#37e07b', RED = '#ff4d5e', GOLD = '#ffd54a', BG = '#0b1020';
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
@@ -59,8 +59,8 @@ let banners = [], sparks = [], totals = { good: new Map(), bad: new Map() };
 const streaks = new Map();
 
 const same = (a, b) => a[0] === b[0] && a[1] === b[1];
-const inside = ([x, y]) => x >= 0 && y >= 0 && x < N && y < N;
-const id = ([x, y]) => y * N + x;
+const inside = ([x, y]) => x >= 0 && y >= 0 && x < COLS && y < ROWS;
+const id = ([x, y]) => y * COLS + x;
 
 function newRound() {
   snake = [[8, 8], [7, 8], [6, 8], [5, 8]]; ghost = [4, 8];
@@ -142,8 +142,8 @@ function connect() {
 // ---------- autopilot ----------
 // One fixed loop that visits every cell once and ends where it began, so following it can fill the whole board.
 const loop = new Array(L);
-for (let y = 0, i = 0; y < N; y++) for (let k = 1; k < N; k++) loop[id([y % 2 ? N - k : k, y])] = i++;
-for (let y = N - 1, i = L - N; y >= 0; y--) loop[id([0, y])] = i++;
+for (let y = 0, i = 0; y < ROWS; y++) for (let k = 1; k < COLS; k++) loop[id([y % 2 ? COLS - k : k, y])] = i++;
+for (let y = ROWS - 1, i = L - ROWS; y >= 0; y--) loop[id([0, y])] = i++;
 
 function neighbours(c, wall) {
   return Object.values(DIRS).map(d => [c[0] + d[0], c[1] + d[1]]).filter(n => inside(n) && !wall[id(n)]);
@@ -193,7 +193,7 @@ function botDirection() {
 // ---------- game ----------
 function freeCell(minDist) {
   const cells = [], taken = new Set([...snake, ...apples, ...bombs].map(id));
-  for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) {
+  for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) {
     if (Math.abs(x - snake[0][0]) + Math.abs(y - snake[0][1]) >= minDist && !taken.has(id([x, y]))) cells.push([x, y]);
   }
   return cells[Math.floor(Math.random() * cells.length)];
@@ -239,6 +239,7 @@ const saveCounter = () => localStorage.setItem('counter', JSON.stringify({ wins,
 
 let last = performance.now(), acc = 0, endedAt = 0;
 function frame(now) {
+  requestAnimationFrame(frame);   // first, so one failed drawing never freezes a LIVE
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
   if (banners[0] && (banners[0].age += dt) >= 2.2) banners.shift();
   if (paused) { /* the dashboard holds the game */ }
@@ -248,7 +249,6 @@ function frame(now) {
     while (alive && acc >= STEP_MS) { acc -= STEP_MS; step(); }
   } else if (now > restartAt) { newRound(); acc = 0; }
   animate(dt); draw(now);
-  requestAnimationFrame(frame);
 }
 
 // ---------- animation state ----------
@@ -282,7 +282,7 @@ function animate(dt) {
   pulseCounter = Math.max(0, pulseCounter - dt * 1.2);
   pulse.forEach((p, i) => pulse[i] = Math.max(0, p - dt * 1.6));
   [...apples, ...bombs].forEach(o => o.age += dt);
-  if (won && !alive && Math.random() < dt * 9) burst([Math.random() * N, Math.random() * N * 0.6], Math.random() < 0.5 ? GREEN : GOLD, 16);
+  if (won && !alive && Math.random() < dt * 9) burst([Math.random() * COLS, Math.random() * ROWS * 0.6], Math.random() < 0.5 ? GREEN : GOLD, 16);
   sparks = sparks.filter(s => (s.life -= dt * 1.5) > 0);
   sparks.forEach(s => { s.x += s.vx * dt; s.y += s.vy * dt; s.vx *= 1 - 2 * dt; s.vy *= 1 - 2 * dt; });
 }
@@ -331,50 +331,48 @@ function resetIcon(x, y, s) {
 const HEAP = { 1: [[0, 0]], 5: [[-19, 9], [1, 12], [21, 9], [-9, -9], [12, -9]] };
 HEAP[50] = [[-46, 14], [-24, 16], [0, 17], [24, 16], [46, 14], [-34, 0], [-12, 1], [12, 1], [34, 0], [-22, -14], [0, -14], [22, -14], [-10, -26], [11, -26]];
 
-const SHELF_H = 122, WIDTHS = [186, 214, 286, 286];
+const PX = 40, PW = 456, ROW_H = 122, SHELF_H = 4 * ROW_H, SHELF_Y = { true: 40, false: 552 };   // gift panel left of the board
 function shelfItem(i, scale = 1) {
-  const d = GIFTS[i], row = GIFTS.filter(x => x.good === d.good), k = row.indexOf(d);
-  const x = 54 + WIDTHS.slice(0, k).reduce((a, b) => a + b, 0), w = WIDTHS[k], y = d.good ? 232 : 364, special = k === 3;
-  g.save(); g.translate(x + w / 2, y + 61); g.scale(scale, scale); g.translate(-x - w / 2, -y - 61);
-  if (scale > 1) box(x + 4, y + 4, w - 8, SHELF_H - 8, 22, d.good ? '#24804f' : '#9c3446');
-  giftIcon(d, x + 46, y + 41, 68);
-  const px = x + (special ? 112 : k === 2 ? 148 : k === 1 ? 118 : 112), py = y + 42;
-  if (d.effect === 'safe') safeIcon(px, py + 2, 1.15);
-  else if (d.effect === 'reset') resetIcon(px, py + 2, 1.05);
+  const d = GIFTS[i], k = GIFTS.filter(x => x.good === d.good).indexOf(d);
+  const x = PX, y = SHELF_Y[d.good] + k * ROW_H, special = d.effect === 'safe' || d.effect === 'reset';
+  g.save(); g.translate(x + PW / 2, y + ROW_H / 2); g.scale(scale, scale); g.translate(-x - PW / 2, -y - ROW_H / 2);
+  if (scale > 1) box(x + 4, y + 4, PW - 8, ROW_H - 8, 22, d.good ? '#24804f' : '#9c3446');
+  giftIcon(d, x + 62, y + 61, 88);
+  text(d.gift, x + 122, y + 31, 34, d.good ? '#a5f5c5' : '#ffb9c0', 'left', 210, 'Outfit');
+  disc(x + 133, y + 83, 10, GOLD); text(d.coins, x + 151, y + 85, 30, GOLD, 'left');
+  const px = x + 290, py = y + 84;
+  if (d.effect === 'safe') safeIcon(px, py, 1.15);
+  else if (d.effect === 'reset') resetIcon(px, py, 1.05);
   else (HEAP[d.amount] || HEAP[50]).forEach(([a, b]) => (d.effect === 'apple' ? apple : bomb)(px + a, py + b, d.amount === 1 ? 1.15 : d.amount === 5 ? 0.8 : 0.62));
-  if (special) {
-    text(d.effect === 'safe' ? 'Safe' : 'Reset', x + 152, y + 30, 40, '#fff', 'left', 126);
-    disc(x + 163, y + 65, 10, GOLD); text(d.coins, x + 181, y + 67, 28, GOLD, 'left');
-  } else text(d.amount, x + w - 14, y + 44, k === 2 ? 50 : 46, '#fff', 'right');
-  text(d.gift, x + w / 2, y + 99, 28, d.good ? '#a5f5c5' : '#ffb9c0', 'center', w - 22, 'Outfit');
+  text(special ? (d.good ? 'Safe' : 'Reset') : d.amount, x + PW - 22, y + (special ? 80 : 70), special ? 42 : 56, '#fff', 'right', 110);
   g.restore();
 }
 
 // Everything that never moves is drawn once.
-const still = document.createElement('canvas'); still.width = 1080; still.height = 1920;
+const still = document.createElement('canvas'); still.width = 1920; still.height = 1080;
 function drawStill() {
-  const live = g; g = still.getContext('2d');
-  const sky = g.createLinearGradient(0, 0, 0, 1920); sky.addColorStop(0, '#111936'); sky.addColorStop(1, BG);
-  g.fillStyle = sky; g.fillRect(0, 0, 1080, 1920);
+  const live = g; g = still.getContext('2d'); g.clearRect(0, 0, 1920, 1080);
   // two shelves: what helps and what sabotages. The special gift stands apart on a brighter plank.
-  for (const [y, from, to, plank] of [[232, '#1b5a3c', '#123c2a', '#1f7d4b'], [364, '#6b2434', '#451a26', '#a02f43']]) {
-    softBox(54, y, 972, SHELF_H, 26, from, to);
-    box(740, y, 286, SHELF_H, [8, 26, 26, 8], plank);
+  for (const [y, from, to, plank] of [[SHELF_Y.true, '#1b5a3c', '#123c2a', '#1f7d4b'], [SHELF_Y.false, '#6b2434', '#451a26', '#a02f43']]) {
+    softBox(PX, y, PW, SHELF_H, 28, from, to);
+    box(PX, y + 3 * ROW_H, PW, ROW_H, [8, 8, 28, 28], plank);
   }
   GIFTS.forEach((d, i) => shelfItem(i));
-  softBox(BX, BY, SIZE, SIZE, 28, '#1e2a4e', '#161f3a');
-  for (let x = 0; x < N; x++) for (let y = 0; y < N; y++) if ((x + y) % 2) box(BX + x * CELL + 3, BY + y * CELL + 3, CELL - 6, CELL - 6, 14, 'rgba(255,255,255,.022)');
+  softBox(BX, BY, FW, FH, 28, '#1e2a4e', '#161f3a');
+  for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) if ((x + y) % 2) box(BX + x * CELL + 3, BY + y * CELL + 3, CELL - 6, CELL - 6, 14, 'rgba(255,255,255,.022)');
   g = live;
 }
 
 function drawBackground(now) {   // slow rings and dots, as on the website
+  const sky = g.createLinearGradient(0, 0, 0, 1080); sky.addColorStop(0, '#111936'); sky.addColorStop(1, BG);
+  g.fillStyle = sky; g.fillRect(0, 0, 1920, 1080);
   const t = now / 1000, blue = 'rgba(92,122,205,.35)';
-  ring(40 + Math.sin(t / 3) * 14, 1730, 130, 'rgba(55,224,123,.22)', 5);
-  ring(980, 1740 + Math.cos(t / 4) * 16, 190, blue, 4, t / 5, t / 5 + 2.2);
-  ring(980, 1740 + Math.cos(t / 4) * 16, 215, blue, 3, -t / 6, -t / 6 + 3, [4, 14]);
-  disc(860 + Math.sin(t / 2) * 18, 1850 + Math.cos(t / 2.6) * 14, 24, 'rgba(255,77,94,.3)');
-  disc(300 + Math.cos(t / 2.4) * 20, 1790 + Math.sin(t / 2) * 16, 16, 'rgba(255,213,74,.28)');
-  ring(1000 + Math.sin(t / 3.5) * 10, 70, 95, blue, 4);
+  ring(20 + Math.sin(t / 3) * 14, 1050, 130, 'rgba(55,224,123,.22)', 5);
+  ring(1850, 1060 + Math.cos(t / 4) * 16, 190, blue, 4, t / 5, t / 5 + 2.2);
+  ring(1850, 1060 + Math.cos(t / 4) * 16, 215, blue, 3, -t / 6, -t / 6 + 3, [4, 14]);
+  disc(516 + Math.sin(t / 2) * 12, 300 + Math.cos(t / 2.6) * 60, 9, 'rgba(255,77,94,.3)');
+  disc(516 + Math.cos(t / 2.4) * 12, 800 + Math.sin(t / 2) * 60, 8, 'rgba(255,213,74,.28)');
+  ring(1840 + Math.sin(t / 3.5) * 10, 30, 130, blue, 4);
 }
 
 function drawSnake(now) {
@@ -399,14 +397,14 @@ function drawSnake(now) {
   g.lineCap = g.lineJoin = 'round';
   const light = mix('#4dee90', '#ff7a86', eased.bad), deep = mix('#22a55a', '#c92f42', eased.bad);
   g.save(); g.translate(0, 8); trace(); g.strokeStyle = 'rgba(0,4,20,.4)'; g.lineWidth = 40; g.stroke(); g.restore();
-  const fill = g.createLinearGradient(0, BY, 0, BY + SIZE); fill.addColorStop(0, light); fill.addColorStop(1, deep);
+  const fill = g.createLinearGradient(0, BY, 0, BY + FH); fill.addColorStop(0, light); fill.addColorStop(1, deep);
   trace(); g.strokeStyle = fill; g.lineWidth = 40; g.stroke();
   g.save(); g.translate(0, -7); trace(); g.strokeStyle = 'rgba(255,255,255,.2)'; g.lineWidth = 9; g.stroke(); g.restore();
 
   const [x, y] = mid(headPos);
   if (eased.safe > 0.02) {
     disc(x, y, 44 * eased.safe, 'rgba(55,224,123,.18)');
-    ring(x, y, 44 * eased.safe + Math.sin(now / 200) * 2, GREEN, 5);
+    ring(x, y, (44 + Math.sin(now / 200) * 2) * eased.safe, GREEN, 5);
   }
   g.save(); g.translate(x, y); g.rotate(eased.angle);
   g.fillStyle = light; g.beginPath(); g.ellipse(2, 0, 29, 26, 0, 0, 7); g.fill();
@@ -420,26 +418,27 @@ function drawSnake(now) {
 }
 
 function draw(now) {
-  g.drawImage(still, 0, 0);
   drawBackground(now);
+  g.drawImage(still, 0, 0);
   // scoreboard: wins, the way to the full board, losses
   const bump = won ? 1 + 0.35 * Math.sin(pulseCounter * Math.PI) : 1, bumpLoss = won ? 1 : 1 + 0.35 * Math.sin(pulseCounter * Math.PI);
-  text(wins, 124, 146, 84 * bump, GREEN, 'center', 150); text('wins', 124, 202, 32, '#a5f5c5', 'center', 150, 'Outfit');
-  text(losses, 956, 146, 84 * bumpLoss, RED, 'center', 150); text('losses', 956, 202, 32, '#ffb9c0', 'center', 150, 'Outfit');
-  box(214, 122, 652, 52, 26, 'rgba(255,255,255,.1)');
-  const bar = g.createLinearGradient(214, 0, 866, 0); bar.addColorStop(0, '#1f9d58'); bar.addColorStop(1, GREEN);
-  box(214, 122, Math.max(52, 652 * clamp(eased.length / WIN_LENGTH)), 52, 26, bar);
-  text(`Length ${snake.length} of ${WIN_LENGTH}`, 540, 150, 36);
-  box(214, 186, 330, 16, 8, 'rgba(255,255,255,.1)');
-  box(214, 186, Math.max(16, 330 * clamp(eased.points / POINTS_PER_LENGTH)), 16, 8, GOLD);
-  text(`${points} of ${POINTS_PER_LENGTH} points`, 866, 195, 30, GOLD, 'right', 300, 'Outfit');
-  if (paused) text('Paused', 540, 94, 34, GOLD);
-  else if (!connected) text(testUsed ? 'Test mode' : 'Waiting for TikFinity', 540, 94, 28, GOLD);
+  const left = BX + 160, wide = FW - 320, right = left + wide;
+  text(wins, BX + 70, 80, 84 * bump, GREEN, 'center', 130); text('wins', BX + 70, 138, 32, '#a5f5c5', 'center', 130, 'Outfit');
+  text(losses, BX + FW - 70, 80, 84 * bumpLoss, RED, 'center', 130); text('losses', BX + FW - 70, 138, 32, '#ffb9c0', 'center', 130, 'Outfit');
+  box(left, 54, wide, 52, 26, 'rgba(255,255,255,.1)');
+  const bar = g.createLinearGradient(left, 0, right, 0); bar.addColorStop(0, '#1f9d58'); bar.addColorStop(1, GREEN);
+  box(left, 54, Math.max(52, wide * clamp(eased.length / WIN_LENGTH)), 52, 26, bar);
+  text(`Length ${snake.length} of ${WIN_LENGTH}`, CX, 82, 36);
+  box(left, 122, wide - 260, 16, 8, 'rgba(255,255,255,.1)');
+  box(left, 122, Math.max(16, (wide - 260) * clamp(eased.points / POINTS_PER_LENGTH)), 16, 8, GOLD);
+  text(`${points} of ${POINTS_PER_LENGTH} points`, right, 131, 32, GOLD, 'right', 240, 'Outfit');
+  if (paused) text('Paused', CX, 28, 34, GOLD);
+  else if (!connected) text(testUsed ? 'Test mode' : 'Waiting for TikFinity', CX, 28, 28, GOLD);
   pulse.forEach((p, i) => { if (p) shelfItem(i, 1.001 + 0.1 * Math.sin(p * Math.PI)); });
 
   g.save();
   if (!alive && !won) { const s = Math.max(0, 1 - (now - endedAt) / 450) * 12; g.translate(Math.sin(now / 18) * s, Math.cos(now / 23) * s); }
-  g.save(); g.beginPath(); g.roundRect(BX, BY, SIZE, SIZE, 28); g.clip();
+  g.save(); g.beginPath(); g.roundRect(BX, BY, FW, FH, 28); g.clip();
   // green glow is good, red glow is dangerous
   apples.forEach(a => {
     const [x, y] = mid(a), s = popIn(a.age * 3) * (1 + 0.05 * Math.sin(now / 260 + a[0]));
@@ -453,44 +452,44 @@ function draw(now) {
   drawSnake(now);
   sparks.forEach(s => { g.globalAlpha = clamp(s.life); disc(s.x, s.y, s.r * s.life, s.color); }); g.globalAlpha = 1;
   g.restore();
-  if (eased.bad > 0.02) { g.globalAlpha = eased.bad; g.strokeStyle = RED; g.lineWidth = 7; g.beginPath(); g.roundRect(BX, BY, SIZE, SIZE, 28); g.stroke(); g.globalAlpha = 1; }
+  if (eased.bad > 0.02) { g.globalAlpha = eased.bad; g.strokeStyle = RED; g.lineWidth = 7; g.beginPath(); g.roundRect(BX, BY, FW, FH, 28); g.stroke(); g.globalAlpha = 1; }
 
-  const low = snake[0][1] < N / 2;
+  const low = snake[0][1] < ROWS / 2;
   if (safes) {
-    const y = BY + (low ? SIZE - 74 : 16);
-    box(430, y, 220, 58, 29, 'rgba(25,125,72,.94)'); safeIcon(474, y + 30, 0.75); text(plural(safes, 'safe'), 508, y + 31, 34, '#fff', 'left', 130);
+    const y = BY + (low ? FH - 74 : 16);
+    box(CX - 110, y, 220, 58, 29, 'rgba(25,125,72,.94)'); safeIcon(CX - 66, y + 30, 0.75); text(plural(safes, 'safe'), CX - 32, y + 31, 34, '#fff', 'left', 130);
   }
 
   const b = banners[0];
   if (b) {
-    const show = Math.min(popIn(b.age * 4), clamp((2.2 - b.age) * 5)), y = BY + (low ? SIZE - 222 : 86);   // away from the head
-    g.save(); g.globalAlpha = clamp(show); g.translate(540, y + 65); g.scale(0.85 + 0.15 * show, 0.85 + 0.15 * show); g.translate(-540, -y - 65);
-    softBox(130, y, 820, 130, 32, b.def.good ? '#27a764' : '#e0465a', b.def.good ? '#1a7f4a' : '#ab2c40');
+    const show = Math.min(popIn(b.age * 4), clamp((2.2 - b.age) * 5)), y = BY + (low ? FH - 222 : 86);   // away from the head
+    g.save(); g.globalAlpha = clamp(show); g.translate(CX, y + 65); g.scale(0.85 + 0.15 * show, 0.85 + 0.15 * show); g.translate(-CX, -y - 65);
+    softBox(CX - 410, y, 820, 130, 32, b.def.good ? '#27a764' : '#e0465a', b.def.good ? '#1a7f4a' : '#ab2c40');
     const said = `${b.user} sent`, times = b.count > 1 ? `x${b.count}` : '';
     g.font = '600 40px Outfit, "Segoe UI", system-ui, sans-serif';
-    const a = Math.min(560, g.measureText(said).width), c = times && g.measureText(times).width + 8, left = 540 - (a + 76 + c) / 2;
+    const a = Math.min(560, g.measureText(said).width), c = times && g.measureText(times).width + 8, left = CX - (a + 76 + c) / 2;
     text(said, left, y + 42, 40, '#fff', 'left', 560, 'Outfit'); giftIcon(b.def, left + a + 42, y + 38, 58); text(times, left + a + 80, y + 42, 40, '#fff', 'left', 200, 'Outfit');
-    text(b.title, 540, y + 94, 50, '#fff', 'center', 770);
+    text(b.title, CX, y + 94, 50, '#fff', 'center', 770);
     g.restore();
   }
   if (!alive) {
-    const s = popIn((now - endedAt) / 400), y = BY + 340, helper = top1(totals.good);
-    g.save(); g.translate(540, y + 145); g.scale(s, s); g.translate(-540, -y - 145);
-    softBox(110, y, 860, 290, 40, won ? '#27a764' : '#c93a4f', won ? '#1a7f4a' : '#8d2437');
-    text(won ? 'Snake wins!' : resetBy ? 'Reset!' : 'Game over', 540, y + 72, 92, '#fff');
-    text(won ? (helper ? `Top helper: ${helper[0]}` : 'Nobody could stop it') : resetBy ? `${resetBy} sent the snake back` : 'The snake crashed!', 540, y + 156, 46, '#fff', 'center', 800, 'Outfit');
-    text(`Length ${snake.length}, new round in ${Math.max(0, Math.ceil((restartAt - now) / 1000))}`, 540, y + 228, 40, GOLD, 'center', 800, 'Outfit');
+    const s = popIn((now - endedAt) / 400), y = BY + 247, helper = top1(totals.good);
+    g.save(); g.translate(CX, y + 145); g.scale(s, s); g.translate(-CX, -y - 145);
+    softBox(CX - 430, y, 860, 290, 40, won ? '#27a764' : '#c93a4f', won ? '#1a7f4a' : '#8d2437');
+    text(won ? 'Snake wins!' : resetBy ? 'Reset!' : 'Game over', CX, y + 72, 92, '#fff');
+    text(won ? (helper ? `Top helper: ${helper[0]}` : 'Nobody could stop it') : resetBy ? `${resetBy} sent the snake back` : 'The snake crashed!', CX, y + 156, 46, '#fff', 'center', 800, 'Outfit');
+    text(`Length ${snake.length}, new round in ${Math.max(0, Math.ceil((restartAt - now) / 1000))}`, CX, y + 228, 40, GOLD, 'center', 800, 'Outfit');
     g.restore();
   }
   g.restore();
 
   // helpers against saboteurs
-  const cut = 972 * eased.split;
-  box(54, 1496, cut - 4, 54, [27, 8, 8, 27], '#1f9d58'); box(54 + cut + 4, 1496, 968 - cut, 54, [8, 27, 27, 8], '#d63a4d');
-  text(`Help ${sum(totals.good)}`, 80, 1525, 32, '#fff', 'left', cut - 40); text(`Sabotage ${sum(totals.bad)}`, 1000, 1525, 32, '#fff', 'right', 930 - cut);
+  const cut = FW * eased.split, end = BX + FW;
+  box(BX, 970, cut - 4, 50, [25, 8, 8, 25], '#1f9d58'); box(BX + cut + 4, 970, FW - 4 - cut, 50, [8, 25, 25, 8], '#d63a4d');
+  text(`Help ${sum(totals.good)}`, BX + 26, 997, 32, '#fff', 'left', cut - 40); text(`Sabotage ${sum(totals.bad)}`, end - 26, 997, 32, '#fff', 'right', FW - 42 - cut);
   const h = top1(totals.good), s = top1(totals.bad);
-  text(h ? `👑 ${h[0]}` : 'Send a gift to help', 60, 1582, 33, '#7df0a9', 'left', 470, 'Outfit');
-  text(s ? `😈 ${s[0]}` : 'Send a gift to sabotage', 1020, 1582, 33, '#ff9aa4', 'right', 470, 'Outfit');
+  text(h ? `👑 ${h[0]}` : 'Send a gift to help', BX + 6, 1049, 33, '#7df0a9', 'left', 640, 'Outfit');
+  text(s ? `😈 ${s[0]}` : 'Send a gift to sabotage', end - 6, 1049, 33, '#ff9aa4', 'right', 640, 'Outfit');
 }
 
 // ---------- sound and keys ----------

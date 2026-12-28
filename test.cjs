@@ -1,7 +1,7 @@
 // node test.cjs  (needs playwright)
 const assert = require('assert'), { chromium } = require('playwright');
 (async () => {
-  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1080, height: 1920 } });
+  const b = await chromium.launch(), p = await b.newPage({ viewport: { width: 1920, height: 1080 } });
   const errors = []; p.on('pageerror', e => errors.push(e.message));
   let sock; await p.routeWebSocket('ws://localhost:21213/', ws => { sock = ws; });
   const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==', 'base64');
@@ -42,10 +42,11 @@ const assert = require('assert'), { chromium } = require('playwright');
   assert.deepEqual(await ev(() => [alive, losses, resetBy, JSON.parse(localStorage.counter).losses]), [false, 1, 'Emma', 1], 'reset is a loss and is remembered');
   await send({ giftName: 'Hand Heart', giftType: 2, diamondCount: 100, repeatCount: 1 });
   assert.deepEqual(await ev(() => { draw(0); newRound(); return [alive, safes, snake.length]; }), [true, 1, 4], 'gift between rounds counts next round');
-  assert.equal(await ev(c => { eval(c); manualUntil = 1e12; snake = [[17, 5], [16, 5], [15, 5]]; dir = DIRS.right; step(); manualUntil = 0; return alive; }, clean), false, 'wall');
+  assert.equal(await ev(c => { eval(c); manualUntil = 1e12; snake = [[23, 5], [22, 5], [21, 5]]; dir = DIRS.right; step(); manualUntil = 0; return alive; }, clean), false, 'wall');
   await p.keyboard.press('1');
   assert.equal(await ev(() => testUsed), false, 'test keys are off while connected');
 
+  await ev(() => { for (let v = 0.021; v < 0.1; v += 0.001) for (let n = 0; n < 1300; n += 100) { eased.safe = v; draw(n); } });   // a shield fading in or out never breaks the drawing
   // the autopilot wins every round nobody interferes with
   const r = await ev(() => { stock = { apple: 0, bomb: 0 }; waiting = []; apples = []; bombs = []; let out = [];
     for (let k = 0; k < 3; k++) { newRound(); for (let i = 0; alive && i < 200000; i++) { const next = (loop[id(snake[0])] + 1) % L; step(); if (loop[id(snake[0])] !== next) throw Error('left the route'); if (i % 50 === 0) { animate(.05); draw(i); } } if (new Set(snake.map(id)).size !== L) throw Error('board not full'); out.push(won); } return out; });

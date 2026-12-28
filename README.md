@@ -8,13 +8,13 @@ Spelen: https://d1amondnl.github.io/gift-snake/
 1. Start de TikFinity-desktopapp op dezelfde pc en verbind die met je TikTok-account.
 2. Open de link hierboven in Chrome, of gebruik `start.bat` voor een los venster zonder tabbladen. Vraagt Chrome om toegang tot apps op je apparaat of je lokale netwerk, sta dat dan toe.
 3. "Waiting for TikFinity" verdwijnt zodra de koppeling werkt.
-4. Voeg het venster in TikTok LIVE Studio toe als vensteropname, in staand beeld. Laat het open en niet geminimaliseerd.
+4. Voeg het venster in TikTok LIVE Studio toe als vensteropname, in liggend beeld (16:9). Laat het open en niet geminimaliseerd.
 5. Klik een keer in het spel voor geluid.
 
 Zonder TikFinity kun je proefdraaien: toetsen 1 t/m 8 bootsen de gifts uit de tabel na. Met de pijltjestoetsen neem je de slang even over; na 10 seconden speelt hij weer zelf.
 
 ## Winnen en verliezen
-De slang volgt steeds dezelfde route langs alle 324 vakjes en wint als het hele scherm vol is. Een appel is 1 punt waard en elke lengte kost 20 punten, dus 20 appels. Zonder gifts duurt een ronde ruim 3,5 uur.
+De slang volgt steeds dezelfde route langs alle 336 vakjes en wint als het hele scherm vol is. Een appel is 1 punt waard en elke lengte kost 20 punten, dus 20 appels. Zonder gifts duurt een ronde bijna 4 uur.
 
 Een verlies is een Reset zonder Safe, of een botsing terwijl je zelf speelt. De tellers blijven bewaard als je het spel afsluit. Met Shift+R zet je ze op nul. Gifts uit de testmodus tellen niet mee.
 
