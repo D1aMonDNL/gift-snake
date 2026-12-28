@@ -26,9 +26,9 @@ const assert = require('assert'), { chromium } = require('playwright');
   assert.equal(await ev(() => totals.good.get('Emma')), 45);
 
   const clean = 'stock = { apple: 0, bomb: 0 }; waiting = []; apples = []; bombs = []; newRound(); wins = losses = 0;';
-  // two apples of 10 points make one length
-  const eat = await ev(c => { eval(c); const out = []; for (let i = 0; i < 2; i++) { apples = [[snake[0][0] + 1, 8]]; step(); out.push([snake.length, points]); } return out; }, clean);
-  assert.deepEqual(eat, [[4, 10], [5, 0]]);
+  // twenty apples of 1 point make one length; start at 18
+  const eat = await ev(c => { eval(c); points = 18; const out = []; for (let i = 0; i < 2; i++) { apples = [[snake[0][0] + 1, 8]]; step(); out.push([snake.length, points]); } return out; }, clean);
+  assert.deepEqual(eat, [[4, 19], [5, 0]]);
   assert.deepEqual(await ev(c => { eval(c); snake.push([4, 8], [3, 8]); bombs = [Object.assign([9, 8], { age: 0, left: 9 })]; apples = [[0, 0]]; step(); draw(0); return [alive, snake.length, bombs.length]; }, clean), [true, 5, 0], 'bomb costs one length');
 
   await send({ giftName: 'Corgi', giftType: 2, diamondCount: 299, repeatCount: 1, giftPictureUrl: 'https://x.test/live.png' });
@@ -48,7 +48,7 @@ const assert = require('assert'), { chromium } = require('playwright');
 
   // the autopilot wins every round nobody interferes with
   const r = await ev(() => { stock = { apple: 0, bomb: 0 }; waiting = []; apples = []; bombs = []; let out = [];
-    for (let k = 0; k < 3; k++) { newRound(); for (let i = 0; alive && i < 60000; i++) { const next = (loop[id(snake[0])] + 1) % L; step(); if (loop[id(snake[0])] !== next) throw Error('left the route'); if (i % 50 === 0) { animate(.05); draw(i); } } if (new Set(snake.map(id)).size !== L) throw Error('board not full'); out.push(won); } return out; });
+    for (let k = 0; k < 3; k++) { newRound(); for (let i = 0; alive && i < 200000; i++) { const next = (loop[id(snake[0])] + 1) % L; step(); if (loop[id(snake[0])] !== next) throw Error('left the route'); if (i % 50 === 0) { animate(.05); draw(i); } } if (new Set(snake.map(id)).size !== L) throw Error('board not full'); out.push(won); } return out; });
   assert.deepEqual(r, Array(3).fill(true));
   assert.deepEqual(errors, []);
   await b.close(); console.log('ok');

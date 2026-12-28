@@ -14,7 +14,7 @@ Spelen: https://d1amondnl.github.io/gift-snake/
 Zonder TikFinity kun je proefdraaien: toetsen 1 t/m 8 bootsen de gifts uit de tabel na. Met de pijltjestoetsen neem je de slang even over; na 10 seconden speelt hij weer zelf.
 
 ## Winnen en verliezen
-De slang volgt steeds dezelfde route langs alle 324 vakjes en wint als het hele scherm vol is. Een appel is 10 punten waard en elke lengte kost 20 punten, dus 2 appels. Zonder gifts duurt een ronde ongeveer 22 minuten.
+De slang volgt steeds dezelfde route langs alle 324 vakjes en wint als het hele scherm vol is. Een appel is 1 punt waard en elke lengte kost 20 punten, dus 20 appels. Zonder gifts duurt een ronde ruim 3,5 uur.
 
 Een verlies is een Reset zonder Safe, of een botsing terwijl je zelf speelt. De tellers blijven bewaard als je het spel afsluit. Met Shift+R zet je ze op nul. Gifts uit de testmodus tellen niet mee.
 
