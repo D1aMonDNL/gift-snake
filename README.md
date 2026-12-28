@@ -28,11 +28,11 @@ Groen helpt altijd, rood saboteert altijd.
 | 1 | Rose | 1 | groen | 1 appel |
 | 2 | Finger Heart | 5 | groen | 5 appels |
 | 3 | Doughnut | 30 | groen | 50 appels |
-| 4 | Hand Heart | 100 | groen | Safe: houdt één Reset tegen |
+| 4 | Hand Heart | 100 | groen | Safe: houdt één Reset tegen, ook als het aftellen al loopt |
 | 5 | TikTok | 1 | rood | 1 bom |
 | 6 | Overreact | 5 | rood | 5 bommen |
 | 7 | Ghostfire | 30 | rood | 50 bommen |
-| 8 | Corgi | 299 | rood | Reset: de slang begint opnieuw en er komt een verlies bij |
+| 8 | Corgi | 299 | rood | Reset: het spel staat 10 seconden stil, daarna begint de slang opnieuw en komt er een verlies bij |
 
 Een bom blijft 20 seconden liggen en haalt 1 lengte weg als de slang hem raakt. Elke andere gift geeft 1 appel per munt. Gifts tussen twee rondes tellen mee in de volgende ronde. Een Safe geldt alleen in de ronde zelf.
 

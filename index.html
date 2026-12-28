@@ -39,6 +39,7 @@ const POINTS_PER_APPLE = 1;    // zoveel punten is 1 appel waard
 const APPLES = 6;              // zoveel appels liggen er altijd; minder = langere ronde
 const STEP_MS = 150;           // hoger = langzamere slang
 const BOMB_SECONDS = 20;
+const RESET_SECONDS = 10;      // zo lang staat het spel stil voordat een Reset ingaat; een Safe stopt hem nog
 const TIKFINITY = 'ws://localhost:21213/';
 // ====== EINDE AANPASSEN ======
 
@@ -49,7 +50,7 @@ const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', Arrow
 const canvas = document.getElementById('c');
 let g = canvas.getContext('2d');
 
-let hungry = 0, snake, ghost, dir, turns, grow, points = 0, apples = [], bombs = [], safes, alive, won, restartAt, resetBy;
+let hungry = 0, snake, ghost, dir, turns, grow, points = 0, apples = [], bombs = [], safes, alive, won, restartAt, resetBy, resets, resetLeft;
 let { wins = 0, losses = 0 } = JSON.parse(localStorage.getItem('counter') || '{}');
 let manualUntil = 0, connected = false, testUsed = false;
 let stock = { apple: 0, bomb: 0 };   // bought but not on the board yet; survives a round
@@ -67,10 +68,10 @@ function newRound() {
   dir = DIRS.right; turns = []; grow = 0; hungry = 0;
   // paid for, but wiped with the old round: goes back on the board
   stock.apple += Math.max(0, apples.length - APPLES); stock.bomb += bombs.length;
-  apples = []; bombs = []; points = 0; safes = 0; resetBy = '';
+  apples = []; bombs = []; points = 0; safes = 0; resets = 0;
   alive = true; won = false;
   const queued = waiting; waiting = [];
-  queued.forEach(q => alive ? applyGift(q.def, q.user, q.count) : waiting.push(q));
+  queued.forEach(q => applyGift(q.def, q.user, q.count));
   stockBoard();
 }
 
@@ -103,13 +104,17 @@ function applyGift(def, user, count) {
   let title = def.effect === 'safe' ? `+${plural(n, 'safe')}` : `+${plural(n, def.effect)}`;
   if (def.effect === 'apple') stock.apple += n;
   else if (def.effect === 'bomb') stock.bomb += n;
-  else if (def.effect === 'safe') safes += n;
+  else if (def.effect === 'safe') {   // stops a running reset first, the rest is kept
+    const used = Math.min(resets, n);
+    resets -= used; safes += n - used;
+    if (used) { title = resets ? `${plural(resets, 'more safe')} needed!` : 'Reset stopped!'; burst(snake[0], GREEN, 40); }
+  }
   else {                          // every safe stops one reset
     const stopped = Math.min(safes, n);
     safes -= stopped;
-    title = stopped ? 'Blocked by a safe!' : 'Back to the start';
+    title = stopped ? 'Blocked by a safe!' : 'Reset is coming!';
     if (stopped) burst(snake[0], GREEN, 40);
-    if (n > stopped) { resetBy = user; end(false); }
+    if (n > stopped) { if (!resets) resetLeft = RESET_SECONDS; resets += n - stopped; resetBy = user; }
   }
   const i = GIFTS.indexOf(def);
   if (i >= 0) pulse[i] = 1;
@@ -243,7 +248,9 @@ function frame(now) {
   const dt = Math.min(0.25, (now - last) / 1000); last = now;
   if (banners[0] && (banners[0].age += dt) >= 2.2) banners.shift();
   if (paused) { /* the dashboard holds the game */ }
-  else if (alive) {
+  else if (alive && resets) {      // everything stands still while the reset counts down
+    if ((resetLeft -= dt) <= 0) { end(false); restartAt = now; }
+  } else if (alive) {
     bombs = bombs.filter(r => (r.left -= dt) > 0);
     acc += dt * 1000;
     while (alive && acc >= STEP_MS) { acc -= STEP_MS; step(); }
@@ -273,7 +280,7 @@ function burst(cell, color, n) {
 
 function animate(dt) {
   const to = (key, target, speed) => eased[key] += (target - eased[key]) * (1 - Math.exp(-speed * dt));
-  to('safe', safes ? 1 : 0, 8); to('bad', !alive && !won ? 1 : 0, 6); to('points', points, 8);
+  to('safe', safes ? 1 : 0, 8); to('bad', resets || !alive && !won ? 1 : 0, 6); to('points', points, 8);
   to('length', snake.length, 5);
   const good = sum(totals.good), bad = sum(totals.bad);
   to('split', good + bad ? Math.min(0.78, Math.max(0.22, good / (good + bad))) : 0.5, 4);
@@ -472,12 +479,21 @@ function draw(now) {
     text(b.title, CX, y + 94, 50, '#fff', 'center', 770);
     g.restore();
   }
+  if (alive && resets) {
+    const s = popIn((RESET_SECONDS - resetLeft) * 2.5), y = BY + 247, save = GIFTS.find(d => d.effect === 'safe');
+    g.save(); g.translate(CX, y + 145); g.scale(s, s); g.translate(-CX, -y - 145);
+    softBox(CX - 430, y, 860, 290, 40, '#c93a4f', '#8d2437');
+    text(`Reset in ${Math.max(1, Math.ceil(resetLeft))}`, CX, y + 82, 104, '#fff');
+    text(`Sent by ${resetBy}`, CX, y + 164, 40, '#ffd3d8', 'center', 780, 'Outfit');
+    giftIcon(save, CX - 250, y + 232, 72); text(`${resets > 1 ? resets + 'x ' : ''}${save.gift} stops it!`, CX + 40, y + 234, 46, GOLD, 'center', 640);
+    g.restore();
+  }
   if (!alive) {
     const s = popIn((now - endedAt) / 400), y = BY + 247, helper = top1(totals.good);
     g.save(); g.translate(CX, y + 145); g.scale(s, s); g.translate(-CX, -y - 145);
     softBox(CX - 430, y, 860, 290, 40, won ? '#27a764' : '#c93a4f', won ? '#1a7f4a' : '#8d2437');
-    text(won ? 'Snake wins!' : resetBy ? 'Reset!' : 'Game over', CX, y + 72, 92, '#fff');
-    text(won ? (helper ? `Top helper: ${helper[0]}` : 'Nobody could stop it') : resetBy ? `${resetBy} sent the snake back` : 'The snake crashed!', CX, y + 156, 46, '#fff', 'center', 800, 'Outfit');
+    text(won ? 'Snake wins!' : 'Game over', CX, y + 72, 92, '#fff');
+    text(won ? (helper ? `Top helper: ${helper[0]}` : 'Nobody could stop it') : 'The snake crashed!', CX, y + 156, 46, '#fff', 'center', 800, 'Outfit');
     text(`Length ${snake.length}, new round in ${Math.max(0, Math.ceil((restartAt - now) / 1000))}`, CX, y + 228, 40, GOLD, 'center', 800, 'Outfit');
     g.restore();
   }

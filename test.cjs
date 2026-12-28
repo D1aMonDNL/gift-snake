@@ -8,7 +8,7 @@ const assert = require('assert'), { chromium } = require('playwright');
   await p.route(/^https:/, r => r.request().url().includes('eba3a9') || r.request().url().includes('live.png') ? r.fulfill({ body: png, contentType: 'image/png' }) : r.abort());
   await p.goto('file://' + __dirname + '/index.html');
   await p.waitForFunction(() => connected);
-  await p.evaluate(() => { frame = () => {}; });   // freeze the loop, drive step() by hand
+  await p.evaluate(() => { const real = frame; frame = () => {}; window.run = sec => { for (let i = 0; i < sec * 5; i++) real(last + 200); }; });   // freeze the loop, drive step() by hand
   await p.waitForTimeout(100);
   const send = async d => { sock.send(JSON.stringify({ event: 'gift', data: { userId: 'u1', nickname: 'Emma', giftType: 1, ...d } })); await p.waitForTimeout(20); };
   const ev = (f, a) => p.evaluate(f, a);
@@ -39,7 +39,12 @@ const assert = require('assert'), { chromium } = require('playwright');
   await send({ giftName: 'Corgi', giftType: 2, diamondCount: 299, repeatCount: 1 });
   assert.deepEqual(await ev(() => [alive, safes, losses]), [true, 0, 0], 'safe stops one reset');
   await send({ giftName: 'Corgi', giftType: 2, diamondCount: 299, repeatCount: 1 });
-  assert.deepEqual(await ev(() => [alive, losses, resetBy, JSON.parse(localStorage.counter).losses]), [false, 1, 'Emma', 1], 'reset is a loss and is remembered');
+  assert.deepEqual(await ev(() => { const at = String(snake); run(4); return [alive, resets, losses, String(snake) === at, Math.abs(resetLeft - 6) < 1]; }), [true, 1, 0, true, true], 'reset counts down while the game stands still');
+  await send({ giftName: 'Hand Heart', giftType: 2, diamondCount: 100, repeatCount: 1 });
+  assert.deepEqual(await ev(() => [alive, resets, safes, losses]), [true, 0, 0, 0], 'safe stops a running reset');
+  await send({ giftName: 'Corgi', giftType: 2, diamondCount: 299, repeatCount: 1 });
+  assert.deepEqual(await ev(() => { snake.push([0, 0]); run(10.4); return [alive, resets, losses, snake.length, JSON.parse(localStorage.counter).losses]; }), [true, 0, 1, 4, 1], 'after 10 seconds a new round starts and the loss is remembered');
+  await ev(() => end(false));
   await send({ giftName: 'Hand Heart', giftType: 2, diamondCount: 100, repeatCount: 1 });
   assert.deepEqual(await ev(() => { draw(0); newRound(); return [alive, safes, snake.length]; }), [true, 1, 4], 'gift between rounds counts next round');
   assert.equal(await ev(c => { eval(c); manualUntil = 1e12; snake = [[23, 5], [22, 5], [21, 5]]; dir = DIRS.right; step(); manualUntil = 0; return alive; }, clean), false, 'wall');
