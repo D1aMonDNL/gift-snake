@@ -34,6 +34,8 @@ Groen helpt altijd, rood saboteert altijd.
 | 7 | Ghostfire | 30 | rood | 50 bommen |
 | 8 | Corgi | 299 | rood | Reset: het spel staat 10 seconden stil, daarna begint de slang opnieuw en komt er een verlies bij |
 
+Gekochte appels liggen meteen op het veld. Is het veld vol, dan wacht de rest en verschijnt er steeds een op het vakje dat de staart vrijmaakt.
+
 Een bom blijft 20 seconden liggen en haalt 1 lengte weg als de slang hem raakt. Elke andere gift geeft 1 appel per munt. Gifts tussen twee rondes tellen mee in de volgende ronde. Een Safe geldt alleen in de ronde zelf.
 
 De namen en prijzen komen uit Amerikaanse lijsten van december 2026. Vergelijk ze met het gift-menu in je eigen LIVE, want het aanbod verschilt per land. Zit Overreact of Ghostfire er niet tussen, kies dan een andere gift en zet die bovenin `index.html` onder AANPASSEN.

@@ -15,13 +15,13 @@ const assert = require('assert'), { chromium } = require('playwright');
 
   sock.send('no json'); sock.send('null'); sock.send('{"event":"gift"}');
   for (const [repeatCount, repeatEnd] of [[1, false], [3, false], [3, true]]) await send({ giftName: 'Rose', giftId: 5655, diamondCount: 1, repeatCount, repeatEnd });
-  assert.equal(await ev(() => stock.apple), 3, 'streak counts each rose once');
+  assert.equal(await ev(() => apples.length), 9, 'streak counts each rose once');
   await send({ giftName: 'Rose', giftId: 5655, diamondCount: 1, repeatCount: 2, repeatEnd: true });
-  assert.equal(await ev(() => stock.apple), 5, 'new streak starts from zero');
+  assert.equal(await ev(() => apples.length), 11, 'new streak starts from zero');
   await send({ giftName: 'Unknown gift', giftType: 2, diamondCount: 40, repeatCount: 1 });
-  assert.equal(await ev(() => stock.apple), 45, 'unlisted gift gives one apple per coin');
+  assert.equal(await ev(() => apples.length), 51, 'unlisted gift gives one apple per coin');
   await send({ giftName: 'Ghostfire', giftType: 2, diamondCount: 30, repeatCount: 2 });
-  assert.equal(await ev(() => stock.bomb), 100);
+  assert.equal(await ev(() => stock.bomb + bombs.length), 100);
   assert.deepEqual(await ev(() => { for (let i = 0; i < 40; i++) stockBoard(); return [apples.length, bombs.length, stock.bomb]; }), [51, 60, 40]);
   assert.equal(await ev(() => totals.good.get('Emma')), 45);
 
@@ -30,6 +30,13 @@ const assert = require('assert'), { chromium } = require('playwright');
   const eat = await ev(c => { eval(c); points = 18; const out = []; for (let i = 0; i < 2; i++) { apples = [[snake[0][0] + 1, 8]]; step(); out.push([snake.length, points]); } return out; }, clean);
   assert.deepEqual(eat, [[4, 19], [5, 0]]);
   assert.deepEqual(await ev(c => { eval(c); snake.push([4, 8], [3, 8]); bombs = [Object.assign([9, 8], { age: 0, left: 9 })]; apples = [[0, 0]]; step(); draw(0); return [alive, snake.length, bombs.length]; }, clean), [true, 5, 0], 'bomb costs one length');
+
+  await ev(clean);
+  await send({ giftName: 'Doughnut', giftType: 2, diamondCount: 30, repeatCount: 10 });
+  assert.deepEqual(await ev(() => { draw(0); return [apples.length, stock.apple]; }), [332, 174], 'apples land at once until the field is full');
+  assert.deepEqual(await ev(() => { const tail = snake.at(-1); step(); stockBoard(); draw(0); return [apples.length, stock.apple, apples.some(a => same(a, tail))]; }), [332, 173, true], 'the next apple lands behind the snake');
+  await send({ giftName: 'TikTok', giftType: 2, diamondCount: 1, repeatCount: 1 });
+  assert.deepEqual(await ev(() => { step(); stockBoard(); return [bombs.length, apples.length + stock.apple]; }), [1, 504], 'a bomb still gets in on a full field');
 
   await send({ giftName: 'Corgi', giftType: 2, diamondCount: 299, repeatCount: 1, giftPictureUrl: 'https://x.test/live.png' });
   await p.waitForFunction(() => GIFTS[7].picture);

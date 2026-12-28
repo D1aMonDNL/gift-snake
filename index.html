@@ -43,7 +43,7 @@ const RESET_SECONDS = 10;      // zo lang staat het spel stil voordat een Reset 
 const TIKFINITY = 'ws://localhost:21213/';
 // ====== EINDE AANPASSEN ======
 
-const COLS = 24, ROWS = 14 /* even, or the loop does not close */, L = COLS * ROWS, CELL = 56, BX = 536, BY = 170, FW = COLS * CELL, FH = ROWS * CELL, CX = BX + FW / 2, MAX_APPLES = 60, MAX_BOMBS = 60, MANUAL_MS = 10000;
+const COLS = 24, ROWS = 14 /* even, or the loop does not close */, L = COLS * ROWS, CELL = 56, BX = 536, BY = 170, FW = COLS * CELL, FH = ROWS * CELL, CX = BX + FW / 2, MAX_BOMBS = 60, MANUAL_MS = 10000;
 const GREEN = '#37e07b', RED = '#ff4d5e', GOLD = '#ffd54a', BG = '#0b1020';
 const DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
 const KEYS = { ArrowUp: 'up', KeyW: 'up', ArrowDown: 'down', KeyS: 'down', ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right' };
@@ -116,6 +116,7 @@ function applyGift(def, user, count) {
     if (stopped) burst(snake[0], GREEN, 40);
     if (n > stopped) { if (!resets) resetLeft = RESET_SECONDS; resets += n - stopped; resetBy = user; }
   }
+  stockBoard();
   const i = GIFTS.indexOf(def);
   if (i >= 0) pulse[i] = 1;
   banners.push({ def, user, count, title, age: 0 });
@@ -196,20 +197,27 @@ function botDirection() {
 }
 
 // ---------- game ----------
-function freeCell(minDist) {
-  const cells = [], taken = new Set([...snake, ...apples, ...bombs].map(id));
-  for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) {
-    if (Math.abs(x - snake[0][0]) + Math.abs(y - snake[0][1]) >= minDist && !taken.has(id([x, y]))) cells.push([x, y]);
-  }
-  return cells[Math.floor(Math.random() * cells.length)];
-}
-
 function stockBoard() {
-  const put = (list, c, left) => { c.age = 0; c.left = left; list.push(c); };
-  // a few per step, so a big gift rains down
-  for (let k = 0, c; k < 4 && stock.apple && apples.length < MAX_APPLES && (c = freeCell(1)); k++, stock.apple--) put(apples, c);
-  for (let k = 0, c; k < 4 && stock.bomb && bombs.length < MAX_BOMBS && (c = freeCell(5)); k++, stock.bomb--) put(bombs, c, BOMB_SECONDS);
-  for (let c; apples.length < APPLES && (c = freeCell(1));) put(apples, c);
+  const taken = new Set([...snake, ...apples, ...bombs].map(id)), free = [];
+  for (let x = 0; x < COLS; x++) for (let y = 0; y < ROWS; y++) if (!taken.has(id([x, y]))) free.push([x, y]);
+  const put = (list, ok, left) => {
+    const i = Math.floor(Math.random() * free.length), k = [...free.keys()].map(n => (n + i) % free.length).find(n => ok(free[n]));
+    if (k === undefined) return false;
+    const [c] = free.splice(k, 1); c.age = 0; c.left = left; return list.push(c);
+  };
+  // Bombs go first, so a field full of apples cannot keep them out. Never right in front of the head.
+  const far = c => Math.abs(c[0] - snake[0][0]) + Math.abs(c[1] - snake[0][1]) >= 5;
+  for (let k = 0; k < 4 && stock.bomb && bombs.length < MAX_BOMBS; k++) {
+    if (!put(bombs, far, BOMB_SECONDS)) {      // no room: an apple steps aside and joins the queue again
+      const spots = apples.filter(far), spot = spots[Math.floor(Math.random() * spots.length)];
+      if (!spot) break;
+      apples.splice(apples.indexOf(spot), 1); stock.apple++; free.push(spot); put(bombs, c => c === spot, BOMB_SECONDS);
+    }
+    stock.bomb--;
+  }
+  // Apples land at once. On a full field the rest waits and fills the cells the tail leaves behind.
+  while (stock.apple && put(apples, () => true)) stock.apple--;
+  while (apples.length < APPLES && put(apples, () => true));
 }
 
 function step() {
@@ -439,6 +447,7 @@ function draw(now) {
   box(left, 122, wide - 260, 16, 8, 'rgba(255,255,255,.1)');
   box(left, 122, Math.max(16, (wide - 260) * clamp(eased.points / POINTS_PER_LENGTH)), 16, 8, GOLD);
   text(`${points} of ${POINTS_PER_LENGTH} points`, right, 131, 32, GOLD, 'right', 240, 'Outfit');
+  if (stock.apple) text(`+${plural(stock.apple, 'apple')} waiting`, right, 28, 28, '#a5f5c5', 'right', 380);
   if (paused) text('Paused', CX, 28, 34, GOLD);
   else if (!connected) text(testUsed ? 'Test mode' : 'Waiting for TikFinity', CX, 28, 28, GOLD);
   pulse.forEach((p, i) => { if (p) shelfItem(i, 1.001 + 0.1 * Math.sin(p * Math.PI)); });
